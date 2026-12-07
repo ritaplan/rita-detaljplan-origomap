@@ -6,7 +6,8 @@
   --pm-soft: #f5f7fa;
   --pm-accent: #1c5fa8;
   --pm-accent-soft: #e8f1fb;
-  --pm-here: #e8590c;
+  --pm-here: #e8590c;      /* samma orange som markeringen i kartan */
+  --pm-here-text: #b8470a; /* mörkare orange för text och "Gäller här": 5,3:1 mot vitt (WCAG kräver 4,5:1) */
   --pm-footer: 28px; /* höjden på Origos bottenlist: sätts av planmosaik-info.js så att panelen hamnar ovanför den */
 }
 
@@ -46,7 +47,7 @@
 .pm-section { padding: 16px 22px 4px; }
 .pm-section h3 { margin: 0 0 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pm-ink-2); }
 .pm-section h4 { margin: 18px 0 8px; font-size: 14px; font-weight: 700; color: var(--pm-ink); }
-.pm-section h4.pm-h-here { color: var(--pm-here); }
+.pm-section h4.pm-h-here { color: var(--pm-here-text); }
 .pm-section + .pm-section { border-top: 1px solid var(--pm-line); margin-top: 12px; }
 .pm-muted { color: var(--pm-ink-2); margin: 0; }
 .pm-purpose { margin: 0 0 12px; }
@@ -84,7 +85,7 @@
 .pm-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .pm-code { padding: 0 8px; border-radius: 6px; background: var(--pm-ink); color: #fff; font-size: 13px; font-weight: 700; line-height: 22px; }
 .pm-kind { font-size: 12px; color: var(--pm-ink-2); }
-.pm-here { padding: 0 8px; border-radius: 999px; background: var(--pm-here); color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; }
+.pm-here { padding: 0 8px; border-radius: 999px; background: var(--pm-here-text); color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; }
 .pm-text { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 .pm-motiv { margin-top: 8px; font-size: 14px; }
 .pm-motiv p, .pm-motiv-none { margin: 4px 0 0; }
@@ -126,4 +127,8 @@
   .pm-section { padding-left: 18px; padding-right: 18px; }
   @keyframes pm-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 }
-@media (prefers-reduced-motion: reduce) { .pm-panel, .sk { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .pm-panel, .sk { animation: none; } .pm-toast { transition: none; } }
+
+/* tillgänglighet: text bara för skärmläsare, och en tydlig ram när kartan har fokus från tangentbordet */
+.pm-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.o-map:focus-visible, #app-wrapper .o-map:focus-visible { outline: 3px solid var(--pm-accent); outline-offset: -3px; }

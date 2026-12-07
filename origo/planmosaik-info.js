@@ -13,6 +13,9 @@
 //
 // Alla lager i din Origo-karta som ritar detaljplaner ska vara "queryable": false, annars visar Origo sin egen ruta.
 // Se docs/origo.md. Allt som kommer ur databasen skrivs in med textContent, aldrig som HTML.
+//
+// Tangentbordet: kartan nås med Tab, flyttas med piltangenterna och zoomas med plus och minus. Enter visar planen mitt i
+// kartan. Escape stänger panelen och lämnar fokus på kartan.
 (function () {
   'use strict';
 
@@ -31,8 +34,10 @@
     ringprickad: 'Ringprickad mark'
   };
   var SVG = 'http://www.w3.org/2000/svg';
+  var MAP_LABEL = 'Karta med detaljplaner. Flytta kartan med piltangenterna och zooma med plus och minus. '
+    + 'Tryck Enter för att visa detaljplanen mitt i kartan.';
 
-  var viewer, map, options, panel, body, highlight, marker, current;
+  var viewer, map, options, panel, body, highlight, marker, current, liveRegion;
 
   // --- små hjälpare ---------------------------------------------------------------------------------------------
   function h(tag, attrs, children) {
@@ -266,7 +271,8 @@
     return h('a', { class: 'pm-doc' + (main ? ' pm-doc-main' : ''), href: doc.lank, target: '_blank', rel: 'noopener' }, [
       h('span', { class: 'pm-doc-icon', text: ext ? ext.toUpperCase() : 'LÄNK' }),
       h('span', { class: 'pm-doc-text' }, [h('strong', { text: name }), meta ? h('small', { text: meta }) : null]),
-      h('span', { class: 'pm-doc-go', text: '↗', 'aria-hidden': 'true' })
+      h('span', { class: 'pm-doc-go', text: '↗', 'aria-hidden': 'true' }),
+      h('span', { class: 'pm-sr', text: ' (öppnas i en ny flik)' })
     ]);
   }
 
@@ -440,6 +446,7 @@
       statusBlock(plan)
     ]);
     body.appendChild(hero);
+    panel.setAttribute('aria-labelledby', 'pm-title');
     body.appendChild(documentsBlock(plan));
     body.appendChild(factsBlock(plan));
     if (areas.length) {
@@ -454,16 +461,25 @@
 
   function message(title, text) {
     body.textContent = '';
-    body.appendChild(h('div', { class: 'pm-message' }, [h('strong', { text: title }), h('p', { text: text })]));
+    panel.removeAttribute('aria-labelledby');
+    body.appendChild(h('div', { class: 'pm-message', role: 'alert' }, [h('strong', { text: title }), h('p', { text: text })]));
   }
 
   function loading() {
     body.textContent = '';
+    panel.removeAttribute('aria-labelledby');
     body.appendChild(h('div', { class: 'pm-skeleton', 'aria-hidden': 'true' }, [
       h('div', { class: 'sk sk-l' }), h('div', { class: 'sk sk-xl' }), h('div', { class: 'sk sk-m' }), h('div', { class: 'sk sk-box' }),
       h('div', { class: 'sk sk-box' })
     ]));
     body.setAttribute('aria-busy', 'true');
+    announce('Hämtar detaljplanen…');
+  }
+
+  // Skärmläsare får veta vad som händer (hämtar, ingen plan här) utan att fokus flyttas
+  function announce(text) {
+    liveRegion.textContent = '';
+    setTimeout(function () { liveRegion.textContent = text; }, 50);
   }
 
   function open() {
@@ -473,10 +489,15 @@
   }
 
   function close() {
+    var hadFocus = panel.contains(document.activeElement);
     panel.hidden = true;
     panel.classList.remove('is-open');
     current = null;
+    token += 1; // ett svar som är på väg ska inte öppna panelen igen
     clearMap();
+    if (hadFocus) {
+      map.getTargetElement().focus({ preventScroll: true });
+    }
   }
 
   // --- anrop ----------------------------------------------------------------------------------------------------
@@ -528,6 +549,7 @@
         return;
       }
       render(data, event.coordinate);
+      announce('');
       panel.focus({ preventScroll: true });
     }).catch(function () {
       if (mine === token) {
@@ -537,13 +559,47 @@
     });
   }
 
+  // Rutan syns en stund; texten läses upp av skärmläsare genom den levande regionen.
   var toastTimer;
   function toast(text) {
-    var node = document.getElementById('pm-toast') || document.body.appendChild(h('div', { id: 'pm-toast', class: 'pm-toast', role: 'status' }));
+    var node = document.getElementById('pm-toast') || document.body.appendChild(h('div', { id: 'pm-toast', class: 'pm-toast', 'aria-hidden': 'true' }));
     node.textContent = text;
     node.classList.add('is-visible');
+    announce(text);
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { node.classList.remove('is-visible'); }, 2600);
+  }
+
+  // Origo har inga tangentbordskommandon för kartan: de läggs till här (om inget annat redan har gjort det). Tangenterna
+  // gäller bara när kartan själv har fokus, så att de inte stör sökrutor och knappar.
+  function allowKeyboard() {
+    var ol = Origo.ol;
+    var target = map.getTargetElement();
+    if (!target.hasAttribute('tabindex')) {
+      target.tabIndex = 0;
+    }
+    target.setAttribute('role', 'region');
+    target.setAttribute('aria-label', MAP_LABEL);
+    var onMap = function (e) {
+      var key = e.originalEvent;
+      return key.target === target && !key.altKey && !key.ctrlKey && !key.metaKey && !key.shiftKey;
+    };
+    var has = function (type) {
+      return map.getInteractions().getArray().some(function (i) { return i instanceof type; });
+    };
+    if (!has(ol.interaction.KeyboardPan)) {
+      map.addInteraction(new ol.interaction.KeyboardPan({ condition: onMap }));
+    }
+    if (!has(ol.interaction.KeyboardZoom)) {
+      map.addInteraction(new ol.interaction.KeyboardZoom({ condition: onMap }));
+    }
+    target.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && e.target === target && !e.repeat) {
+        e.preventDefault();
+        var size = map.getSize();
+        onClick({ coordinate: map.getView().getCenter(), pixel: [size[0] / 2, size[1] / 2] });
+      }
+    });
   }
 
   // Origos bottenlist (kartans namn, skala, koordinatsystem) ska inte täckas: panelen läggs ovanför den, vilken höjd den än har
@@ -557,18 +613,24 @@
     options = opts || {};
     map = viewer.getMap();
     ensureLayers();
-    panel = h('aside', { class: 'pm-panel', hidden: '', tabindex: '-1', 'aria-labelledby': 'pm-title' });
-    var closeButton = h('button', { class: 'pm-close', type: 'button', 'aria-label': 'Stäng', text: '×' });
+    panel = h('aside', { class: 'pm-panel', hidden: '', tabindex: '-1', 'aria-label': 'Detaljplan' });
+    var closeButton = h('button', { class: 'pm-close', type: 'button', 'aria-label': 'Stäng detaljplanen', text: '×' });
     closeButton.addEventListener('click', close);
     body = h('div', { class: 'pm-body' });
     panel.appendChild(closeButton);
     panel.appendChild(body);
     document.body.appendChild(panel);
+    liveRegion = document.body.appendChild(h('div', { class: 'pm-sr', role: 'status' }));
+    // Escape stänger panelen när fokus är i den eller på kartan, inte när man skriver i till exempel Origos sökruta
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && !panel.hidden) {
+      var where = document.activeElement;
+      if (e.key === 'Escape' && !panel.hidden && (panel.contains(where) || where === map.getTargetElement() || where === document.body)) {
         close();
       }
     });
+    if (options.keyboard !== false) {
+      allowKeyboard();
+    }
     map.on('singleclick', onClick);
     fitToFooter();
     window.addEventListener('resize', fitToFooter);

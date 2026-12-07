@@ -68,6 +68,7 @@ Alternativ till `PlanMosaikInfo.init(viewer, { ... })`:
 | `infoUrl` | WMS-adressen för arbetsytan (GeoServer: `.../geoserver/planmosaik/wms`). Obligatoriskt. |
 | `wfsUrl` | WFS-adressen (`.../geoserver/planmosaik/ows`). Utan den visas inte knappen "Visa alla bestämmelser i planen". |
 | `layers` | Lagren som frågas (förvalt `plan_bestammelser,planmosaik`). |
+| `keyboard` | `false` stänger av panelens tangentbordskommandon för kartan (Tab, piltangenterna, plus och minus, Enter för planen mitt i kartan). Förvalt på. Stäng bara av dem om sidan redan har egna. |
 
 Färgerna ändras med CSS-variablerna överst i `origo/planmosaik-info.css`.
 

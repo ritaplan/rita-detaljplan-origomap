@@ -4,6 +4,18 @@ Formatet följer [Keep a Changelog](https://keepachangelog.com/sv/1.1.0/), versi
 
 ## Ej utgivet
 
+- **Panelen går att använda med tangentbordet och skärmläsare** (WCAG 2.1 AA). Origo har inga tangentbordskommandon för
+  kartan, så `planmosaik-info.js` lägger till dem: kartan nås med Tab, flyttas med piltangenterna och zoomas med plus och
+  minus, och **Enter visar planen mitt i kartan**. Tangenterna gäller bara när kartan har fokus. Kartan har en beskrivning
+  för skärmläsare och en synlig ram när den har fokus. `keyboard: false` i `init` stänger av detta (om sidan redan har egna
+  tangentbordskommandon). Escape stänger panelen och lämnar fokus på kartan igen. Det gäller bara när fokus är i panelen
+  eller på kartan, så Escape i till exempel Origos sökruta stänger den inte längre.
+- **Skärmläsare får veta vad som händer:** "Hämtar detaljplanen…", "Det finns ingen detaljplan här" och felmeddelandet läses
+  upp. Länkarna till handlingarna säger att de öppnas i en ny flik. Panelen har namnet *Detaljplan* också medan den laddar.
+- **Orange text har tillräcklig kontrast:** rubriken *Egenskaper där du klickade* och märket *Gäller här* var 3,6:1 mot vitt.
+  De är nu mörkare orange (5,3:1). Markeringen i kartan har samma färg som förut.
+- Med *minska rörelse* i datorns inställningar glider meddelanderutan inte längre in.
+
 ## [0.1.2] – 2026-11-26 – nya färger och snabbare gränslinjer
 
 - **Nya färger på användningsområdena.** Vyerna `plan_anvandning` och `plan_bestammelser` (`databas/publicering.sql`) ger
