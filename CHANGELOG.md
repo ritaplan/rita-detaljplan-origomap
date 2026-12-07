@@ -2,7 +2,7 @@
 
 Formatet följer [Keep a Changelog](https://keepachangelog.com/sv/1.1.0/), versionsnumren [Semantic Versioning](https://semver.org/lang/sv/).
 
-## Ej utgivet
+## [0.1.3] – 2026-12-07 – tangentbordet och skärmläsare
 
 - **Panelen går att använda med tangentbordet och skärmläsare** (WCAG 2.1 AA). Origo har inga tangentbordskommandon för
   kartan, så `planmosaik-info.js` lägger till dem: kartan nås med Tab, flyttas med piltangenterna och zoomas med plus och
